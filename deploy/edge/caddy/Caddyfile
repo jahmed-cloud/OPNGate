@@ -154,35 +154,20 @@
 
 # ---- Your sites (converted from Nginx Proxy Manager, 2026-11-01) ----
 
-# Behind the portal login: consoles and APIs with no strong login of their own.
+# Every site goes straight to its own login (owner's choice, 2026-12-04); WAF, bans, HSTS and
+# Cloudflare-only still apply. To put one back behind the portal sign-in, use admin_app instead of app.
+# Keep these apps patched and on 2FA where they offer it.
 gauc.{$DOMAIN} {
-	import admin_app 10.10.0.21:8384    # Guacamole
+	import app 10.10.0.21:8384    # Guacamole
 }
 wol.{$DOMAIN} {
-	import admin_app 10.10.0.21:8090    # Wake-on-LAN (UpSnap)
+	import app 10.10.0.21:8090    # Wake-on-LAN (UpSnap)
 }
-
-# Public with their own login only: WAF, bans and Cloudflare-only still apply. Keep these patched and on 2FA.
 drive.{$DOMAIN} {
-	import app 10.10.0.20:8080    # NAS (QTS): straight to its own login (owner's choice, 2026-12-04)
+	import app 10.10.0.20:8080    # NAS (QTS)
 }
-
-# Vaultwarden: the vault API stays reachable for the mobile apps and browser extensions,
-# which can't do the portal login; /admin gets the portal login on top.
 vault.{$DOMAIN} {
-	import access_log
-	import hsts
-	route {
-		import cf_only
-		crowdsec
-		import waf
-		@admin path /admin /admin/*
-		handle @admin {
-			import portal_gate
-			reverse_proxy 10.10.0.21:8900
-		}
-		reverse_proxy 10.10.0.21:8900
-	}
+	import app 10.10.0.21:8900    # Vaultwarden; /admin asks for its admin token
 }
 
 # Plain-HTTP requests for unknown hosts are refused (known hosts get an automatic HTTPS redirect).

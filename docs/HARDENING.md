@@ -12,8 +12,7 @@ Steps applied around OPNGate on the reference deployment (2026-11-16). None are 
 | Edge host | Host firewall (`edge` or `edge-shared`) | `systemctl is-active gw-hostfw@edge-shared`; direct app ports time out from another LAN host |
 | Edge host | WAF audit log rotation | `systemctl is-active waf-log-rotate.timer` |
 | Edge | HSTS on every proxied site | `curl -sI https://<site>/ \| grep -i strict-transport` |
-| Edge | Admin consoles (remote desktop, Wake-on-LAN) behind the portal sign-in | a signed-out request is redirected to `/login` |
-| Edge | The NAS console (drive) is public with its own login only, by the owner's choice (2026-12-04) | QTS is current and its 2-step verification is on |
+| Edge | Published apps (NAS, Guacamole, UpSnap, Vaultwarden admin) go straight to their own login, by the owner's choice (2026-12-04); the portal gate (`admin_app`) is available but unused | each app is current, has no default accounts, and has 2-step verification where it offers it |
 | OPNsense | SSH keys only | `sshd -T` on the firewall; a password attempt is refused |
 | OPNsense | WAN 80/443 only from Cloudflare | `pfctl -sr \| grep 'port = https'` shows `from <CLOUDFLARE_V4>` |
 | OPNsense | CrowdSec bans enforced by pf | `pfctl -t crowdsec_blocklists -T show \| wc -l`; `cscli bouncers list` shows a recent pull |
@@ -106,6 +105,11 @@ Forward-auth signs the return URL it hands to the login page (HMAC over the URL 
 ## Open items
 
 - Published sites rely on each app's own patch level once a user is signed in; keep the NAS and other consoles updated.
-- The NAS console has no portal sign-in in front of it. QNAP consoles are a frequent ransomware target: keep QTS patched, keep 2-step verification on, disable the default `admin` account, and put it back behind the portal (`import admin_app`) if it falls behind on updates.
+- No published app has the portal sign-in in front of it. Each relies on its own login:
+  - NAS (QTS): a frequent ransomware target. Keep it patched, keep 2-step verification on, disable the default `admin` account.
+  - Guacamole: password only, and it opens remote desktops on the LAN. Add the TOTP extension (`guacamole-auth-totp`) and keep the password long and unique.
+  - UpSnap: its own account login; it can wake and shut down machines.
+  - Vaultwarden `/admin`: protected by `ADMIN_TOKEN`; keep it a long Argon2 hash, or unset it to disable the panel.
+  Put any of them back behind the portal with `import admin_app <upstream>` if it falls behind on updates or loses its second factor.
 - OPNsense package advisories (`pkg audit`) clear only with upstream firmware updates.
 - The services and edge hosts share one LAN; VLAN separation is still the intended end state.
