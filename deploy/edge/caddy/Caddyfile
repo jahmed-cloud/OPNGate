@@ -161,8 +161,10 @@ gauc.{$DOMAIN} {
 wol.{$DOMAIN} {
 	import admin_app 10.10.0.21:8090    # Wake-on-LAN (UpSnap)
 }
+
+# Public with their own login only: WAF, bans and Cloudflare-only still apply. Keep these patched and on 2FA.
 drive.{$DOMAIN} {
-	import admin_app 10.10.0.20:8080    # NAS (QTS): portal sign-in first, then its own login
+	import app 10.10.0.20:8080    # NAS (QTS): straight to its own login (owner's choice, 2026-12-04)
 }
 
 # Vaultwarden: the vault API stays reachable for the mobile apps and browser extensions,
